@@ -1,3 +1,4 @@
+#include "nexus/devices/protocols.hpp"
 #include "nexus/providers/acer/hid.hpp"
 extern "C" {
 #include <hidsdi.h>
@@ -48,12 +49,13 @@ HidCollection::HidCollection(bool button) : button_(button) {
             a.Size = sizeof(a);
             PHIDP_PREPARSED_DATA pp = nullptr;
             HIDP_CAPS caps{};
-            bool valid = HidD_GetAttributes(h, &a) && a.VendorID == 0x1025 && a.ProductID == 0x174b &&
-                         HidD_GetPreparsedData(h, &pp);
-            if (valid)
-                valid = HidP_GetCaps(pp, &caps) == HIDP_STATUS_SUCCESS && caps.Usage == 1 &&
-                        (button ? (caps.UsagePage == 0x88 && caps.InputReportByteLength == 3)
-                                : (caps.UsagePage == 0xff05 && caps.FeatureReportByteLength == 65));
+            const auto &endpoint=button ? devices::button : devices::features;
+            bool valid=HidD_GetAttributes(h,&a) && a.VendorID==endpoint.vendor &&
+                       a.ProductID==endpoint.product && HidD_GetPreparsedData(h,&pp);
+            if(valid)
+                valid=HidP_GetCaps(pp,&caps)==HIDP_STATUS_SUCCESS &&
+                      endpoint.accepts(a.VendorID,a.ProductID,caps.UsagePage,caps.Usage,
+                          button ? caps.InputReportByteLength : caps.FeatureReportByteLength);
             if (pp)
                 HidD_FreePreparsedData(pp);
             if (!valid) {

@@ -188,9 +188,9 @@ bool Session::Open(HWND h, UINT message, WPARAM serial) {
     Close();
     try {
         auto next = std::make_unique<Impl>();
-        if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)))
-            return false;
-        next->com = true;
+        HRESULT init = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+        if (FAILED(init) && init != RPC_E_CHANGED_MODE) return false;
+        next->com = SUCCEEDED(init);
         if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_INPROC_SERVER,
                                     IID_PPV_ARGS(next->enumerator.GetAddressOf()))))
             return false;

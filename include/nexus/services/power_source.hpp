@@ -31,11 +31,16 @@ public:
 #include <windows.h>
 
 namespace nexus::power {
-inline std::optional<PowerSourceEvent> poll(PowerSourceTracker &tracker) noexcept {
+inline std::optional<SYSTEM_POWER_STATUS> battery_status() noexcept {
     SYSTEM_POWER_STATUS status{};
     if (!GetSystemPowerStatus(&status))
         return std::nullopt;
-    return tracker.observe(status.ACLineStatus, status.BatteryLifePercent);
+    return status;
+}
+inline std::optional<PowerSourceEvent> poll(PowerSourceTracker &tracker) noexcept {
+    auto status=battery_status();
+    if(!status) return std::nullopt;
+    return tracker.observe(status->ACLineStatus, status->BatteryLifePercent);
 }
 }
 #endif

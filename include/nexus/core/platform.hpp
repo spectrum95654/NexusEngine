@@ -1,7 +1,7 @@
 #pragma once
 #include <windows.h>
 #if !defined(_M_X64)
-#error PredatorNative requires AMD64/x64 MSVC.
+#error NexusEngine requires AMD64/x64 MSVC.
 #endif
 namespace nexus {
 SYSTEM_POWER_STATUS power_status();

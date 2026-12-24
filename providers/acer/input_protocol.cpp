@@ -1,3 +1,4 @@
+#include "nexus/devices/protocols.hpp"
 #include "nexus/providers/acer/input_protocol.hpp"
 
 namespace nexus {
@@ -34,7 +35,7 @@ std::optional<SpecialKey> decode_special_key(std::wstring_view device, unsigned 
 }
 
 std::optional<bool> decode_touchpad_event(std::wstring_view instance, const uint8_t *b, size_t n) noexcept {
-    if (instance != L"ACPI\\PNP0C14\\APGe_0" || !b || n != 8 || b[0] != 1 || b[1] != 0x82 ||
+    if (instance != nexus::devices::acer_touchpad || !b || n != 8 || b[0] != 1 || b[1] != 0x82 ||
         (b[2] != 0 && b[2] != 2))
         return {};
     for (size_t i = 3; i < 8; ++i)

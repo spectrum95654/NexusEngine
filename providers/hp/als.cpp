@@ -1,4 +1,5 @@
 // Protocol ported from HP Extension v2 onto the unified WMI Core.
+#include "nexus/devices/protocols.hpp"
 #include "nexus/providers/hp/als.hpp"
 #include "nexus/core/wmi.hpp"
 #include <memory>
@@ -19,7 +20,7 @@ uint64_t command(const std::wstring &path, uint64_t id, uint64_t value) {
                         {L"Size", uint64_t{4}},
                         {L"Command", id},
                         {L"hpqBData", Bytes{static_cast<uint8_t>(value), 0, 0, 0}}};
-    const auto out = wmi::invoke(lane, root, L"hpqBIntM", path, L"hpqBIOSInt4",
+    const auto out = wmi::invoke(lane, root, nexus::devices::hp_als_class, path, L"hpqBIOSInt4",
                                  {{L"InData", std::shared_ptr<const wmi::Object>(std::move(data))}},
                                  id == 1 ? wmi::Access::Read : wmi::Access::Write);
     if (!out)
