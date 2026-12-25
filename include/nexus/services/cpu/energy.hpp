@@ -54,18 +54,38 @@ inline GUID personality(const GUID &scheme) {
 
 enum class Scope { Full, Primary };
 inline bool owned(unsigned i,Scope scope) noexcept {
-    if (scope==Scope::Primary) return i==0 || i==2 || i==4 || i==6 || i==20 || i==21;
+    if (scope==Scope::Primary) return (i<20 && i%2==0) || i==20 || i==21;
     return !cpu_presets::dynamic(i);
 }
-inline bool equal(const Values& a,const Values& b,Scope scope) {
-    for(unsigned i=0;i<26;++i) if(owned(i,scope) && a[i]!=b[i]) return false;
+using Mask=unsigned;
+inline constexpr Mask all_fields=(1u<<26)-1;
+inline Mask supported(const GUID& scheme,Scope scope){
+    Mask mask=0;
+    for(unsigned i=0;i<26;++i){
+        if(!owned(i,scope))continue;
+        GUID g=id(i);DWORD value=0;
+        auto rc=ac(i)?PowerReadACValueIndex(nullptr,&scheme,&cpu_power::subgroup,&g,&value):
+                      PowerReadDCValueIndex(nullptr,&scheme,&cpu_power::subgroup,&g,&value);
+        if(rc==ERROR_SUCCESS && value<=(i<20?100u:i<22?6u:5u))mask|=1u<<i;
+    }
+    // A minimum and maximum must be changed as a pair when both are owned.
+    for(unsigned base:{0u,12u})for(unsigned j=0;j<4;++j){
+        unsigned lo=base+j,hi=lo+4;
+        if(!owned(lo,scope))continue;
+        Mask pair=(1u<<lo)|(1u<<hi);
+        if((mask&pair)!=pair)mask&=~pair;
+    }
+    return mask;
+}
+inline bool equal(const Values& a,const Values& b,Scope scope,Mask mask=all_fields) {
+    for(unsigned i=0;i<26;++i) if((mask&(1u<<i)) && owned(i,scope) && a[i]!=b[i]) return false;
     return true;
 }
-inline Values read(const GUID &scheme, bool defaults, Scope scope=Scope::Full) {
+inline Values read(const GUID &scheme, bool defaults, Scope scope=Scope::Full,Mask mask=all_fields) {
     const auto default_scheme = defaults ? personality(scheme) : scheme;
     Values v = cpu_presets::reference;
     for (unsigned i = 0; i < v.size(); ++i) {
-        if (!owned(i,scope))
+        if (!(mask&(1u<<i))||!owned(i,scope))
             continue;
         auto g = id(i);
         DWORD n = 0;
@@ -84,11 +104,15 @@ inline Values read(const GUID &scheme, bool defaults, Scope scope=Scope::Full) {
     return v;
 }
 
-inline void apply(const Values &desired,Scope scope=Scope::Full) {
+inline void apply(const Values &desired,Scope scope=Scope::Full,Mask mask=all_fields) {
+    if (scope==Scope::Primary && (desired[12]>desired[16] || desired[14]>desired[18]))
+        throw std::invalid_argument("CPU parking bounds");
     if (!cpu_presets::valid(desired))
         throw std::invalid_argument("CPU power bounds");
     auto scheme = active();
-    auto before = read(scheme, false,scope);
+    if(!mask || (mask!=all_fields && (supported(scheme,scope)&mask)!=mask))
+        throw std::runtime_error("CPU settings changed");
+    auto before = read(scheme, false,scope,mask);
     auto order = cpu_power_model::order(before, desired);
     std::array<unsigned, 26> changed{};
     unsigned count = 0;
@@ -100,7 +124,7 @@ inline void apply(const Values &desired,Scope scope=Scope::Full) {
     };
     try {
         for (auto i : order)
-            if (owned(i,scope) && desired[i] != before[i]) {
+            if ((mask&(1u<<i)) && owned(i,scope) && desired[i] != before[i]) {
                 if (!put(i, desired[i]))
                     throw std::runtime_error("CPU power write");
                 changed[count++] = i;
@@ -109,7 +133,7 @@ inline void apply(const Values &desired,Scope scope=Scope::Full) {
             throw std::runtime_error("Power plan changed");
         if (count != 0 && PowerSetActiveScheme(nullptr, &scheme) != ERROR_SUCCESS)
             throw std::runtime_error("Power plan activation");
-        if (!equal(read(scheme, false,scope), desired,scope))
+        if (!equal(read(scheme, false,scope,mask), desired,scope,mask))
             throw std::runtime_error("CPU power confirmation");
     } catch (...) {
         while (count) {
