@@ -8,6 +8,10 @@ const KeyDecoder decoders[] = {
 };
 }
 
+const KeyDecoder *find_key_decoder(std::wstring_view configured_id) noexcept {
+    for(const auto &decoder:decoders) if(decoder.id==configured_id) return &decoder;
+    return nullptr;
+}
 const KeyDecoder *find_key_decoder(const nexus::devices::Identity &identity) noexcept {
     const auto *model = nexus::devices::find_model(identity);
     if (!model)

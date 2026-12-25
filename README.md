@@ -1,7 +1,7 @@
 # NexusEngine
 
 ## Motor v0.5.0
-Motor de hardware sin dependencias gráficas. Targets: `NexusEngine::{Core,Services,Modules,Models,AcerProtocol,Acer,HP}`. Sin validar en compilación ni en hardware.
+Motor de hardware sin dependencias gráficas. Targets: `NexusEngine::{Core,Services,Modules,Models,AcerProtocol,Acer,HP}`. La entrega anterior compiló en GitHub Actions. La revisión 2 está pendiente de compilación y validación en hardware.
 
 ## Ecosistema Nexus
 
@@ -21,3 +21,5 @@ Motor de hardware sin dependencias gráficas. Targets: `NexusEngine::{Core,Servi
 - Capacidades: la aplicación llama a `require`; el proveedor informa con `report` solo lo que haya comprobado.
 
 Estado: revisado estáticamente; pendiente de compilación y pruebas. Los proveedores existentes aún no informan capacidades.
+
+[Revisión 2](REVISION2.md) describe los cambios de esta entrega.

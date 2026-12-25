@@ -59,16 +59,17 @@ add_library(NexusEngine::Detector ALIAS nexus_detector)
 
 add_library(nexus_services STATIC src/services/audio.cpp src/services/brightness.cpp src/services/power_plan.cpp)
 nexus_defaults(nexus_services)
-target_link_libraries(nexus_services PUBLIC nexus_core ole32 user32 powrprof)
+target_link_libraries(nexus_services PUBLIC nexus_core ole32 user32 powrprof setupapi advapi32 gdi32)
 add_library(NexusEngine::Services ALIAS nexus_services)
 
 set(M modules/controls)
-add_library(nexus_controls STATIC ${M}/Audio.cpp ${M}/Radio.cpp ${M}/Performance.cpp
+add_library(nexus_controls STATIC ${M}/Audio.cpp ${M}/Radio.cpp ${M}/Performance.cpp ${M}/ControlSession.cpp
   ${M}/SystemActions.cpp ${M}/gpu_telemetry.cpp)
 nexus_defaults(nexus_controls)
 target_compile_features(nexus_controls PRIVATE cxx_std_20)
 target_link_libraries(nexus_controls PUBLIC nexus_models nexus_services
-  ole32 oleaut32 propsys runtimeobject windowsapp user32 pdh dxgi gdi32 advapi32)
+  ole32 oleaut32 propsys runtimeobject windowsapp user32 pdh dxgi gdi32 advapi32
+  setupapi cfgmgr32 bthprops iphlpapi ws2_32 bcrypt uuid)
 add_library(NexusEngine::Modules ALIAS nexus_controls)
 
 add_library(nexus_acer STATIC

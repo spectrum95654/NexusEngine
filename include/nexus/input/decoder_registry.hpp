@@ -15,4 +15,6 @@ struct KeyDecoder {
 
 // nullptr si no hay un decodificador para ese modelo: no se reutiliza el de otro.
 const KeyDecoder *find_key_decoder(const nexus::devices::Identity &identity) noexcept;
+// Explicit application composition. Does not certify the current machine's firmware.
+const KeyDecoder *find_key_decoder(std::wstring_view configured_id) noexcept;
 }
