@@ -17,4 +17,6 @@ int write_brightness(const BrightnessTarget &target, unsigned requested);
 // Adds delta percentage points and returns the applied level, or -1. Always
 // advances in the requested direction on panels with coarse level tables.
 int step_brightness(int delta);
+// Reuse the panel and last applied level only during one held key.
+int step_brightness(BrightnessTarget &target, int delta);
 }

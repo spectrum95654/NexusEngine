@@ -64,7 +64,11 @@ int write_brightness(const BrightnessTarget &target, unsigned requested) {
 }
 
 int step_brightness(int delta) {
-    const auto target = discover_brightness();
+    auto target = discover_brightness();
+    return step_brightness(target, delta);
+}
+
+int step_brightness(BrightnessTarget &target, int delta) {
     if (target.current < 0 || delta == 0)
         return target.current;
     int wanted = (std::clamp)(target.current + delta, 0, 100);
@@ -79,8 +83,15 @@ int step_brightness(int delta) {
                 found = true;
             }
         }
+        if (!found) {
+            for (const int level : target.levels)
+                if (delta > 0 ? level > best : level < best)
+                    best = level;
+        }
         wanted = best;
     }
-    return wanted == target.current ? wanted : write_brightness(target, static_cast<unsigned>(wanted));
+    if (wanted != target.current)
+        target.current = write_brightness(target, static_cast<unsigned>(wanted));
+    return target.current;
 }
 }
